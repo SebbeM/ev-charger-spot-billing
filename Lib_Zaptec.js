@@ -22,16 +22,30 @@ function authenticateZaptec(email, password) {
   return JSON.parse(res.getContentText()).access_token;
 }
 
-// All completed sessions for the installation that END within [fromMs, toMs).
+// All completed sessions for the installations that END within [fromMs, toMs).
 // The archived endpoint filters on end time, so a session that started before
 // the period but ended inside it is included in this period.
+// A charger moved between installations keeps its ID, so its sessions may come
+// from either installation; a session returned by both is kept once.
 function fetchZaptecSessions(token, fromMs, toMs) {
+  var sessions = [], seen = {};
+  INSTALLATION_IDS.forEach(function(installationId) {
+    fetchInstallationSessions(token, installationId, fromMs, toMs).forEach(function(s) {
+      if (s.id && seen[s.id]) return;
+      seen[s.id] = true;
+      sessions.push(s);
+    });
+  });
+  return sessions;
+}
+
+function fetchInstallationSessions(token, installationId, fromMs, toMs) {
   var sessions = [];
   var cursor   = null;
 
   for (var page = 0; page < ZAPTEC_MAX_PAGES; page++) {
     var url = 'https://api.zaptec.com/api/sessions/archived'
-            + '?InstallationId=' + encodeURIComponent(INSTALLATION_ID)
+            + '?InstallationId=' + encodeURIComponent(installationId)
             + '&From=' + encodeURIComponent(new Date(fromMs).toISOString())
             + '&To='   + encodeURIComponent(new Date(toMs).toISOString())
             + '&PageSize=' + ZAPTEC_PAGE_SIZE
