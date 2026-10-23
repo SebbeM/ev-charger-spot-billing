@@ -6,7 +6,7 @@
 
 var NORDPOOL_BATCH_SIZE = 40; // parallel requests per batch
 
-// Fetches the given Stockholm days ('yyyy-MM-dd').
+// Fetches the given local days ('yyyy-MM-dd').
 // Returns { day: { quarterKeyMs: öre/kWh, ... } } for days that returned data.
 function fetchNordpoolDays(days) {
   return fetchDaysInBatches(days, NORDPOOL_BATCH_SIZE, function(day) {

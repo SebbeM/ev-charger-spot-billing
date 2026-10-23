@@ -282,7 +282,7 @@ function aggregateSessions(sessions, spotMap, cfg) {
 // A session belongs to the month it ended in, the same rule as the period itself,
 // so the months of a quarterly report match three separate monthly reports.
 function addMonthlyTotals(agg, fromMs, toMs) {
-  var months = stockholmMonths(fromMs, toMs);
+  var months = localMonths(fromMs, toMs);
   agg.months = months;
   agg.rows.forEach(function(r) {
     r.months = months.map(function() { return { energy: 0, cost: 0 }; });

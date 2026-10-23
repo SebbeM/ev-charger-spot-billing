@@ -15,7 +15,7 @@ var SOURCE_ELPRIS       = 'elprisetjustnu.se';
 //   count:        number of quarters with a price
 // }
 function fetchSpotPrices(fromMs, toMs) {
-  var days    = stockholmDays(fromMs, toMs);
+  var days    = localDays(fromMs, toMs);
   var archive = readPriceArchive();
 
   var needed   = days.filter(function(d) { return !archive[d]; });
@@ -61,7 +61,7 @@ function fetchSpotPrices(fromMs, toMs) {
 // have 92 or 100 quarters instead of 96.
 function isCompleteDay(day, prices) {
   if (!prices) return false;
-  var expected = (stockholmMidnight(nextDate(day)) - stockholmMidnight(day)) / QUARTER_MS;
+  var expected = (localMidnight(nextDate(day)) - localMidnight(day)) / QUARTER_MS;
   return Object.keys(prices).length >= expected;
 }
 

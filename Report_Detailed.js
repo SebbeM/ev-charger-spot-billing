@@ -102,7 +102,7 @@ function writeMonthlyTable(sheet, row, numCols, agg) {
 // month and meter. Each bill states the meter's consumption and an average
 // price for spot + supplier markup.
 function writeBillCheck(sheet, row, numCols, agg, cfg, spotMap, fromMs, toMs) {
-  var months = stockholmMonths(fromMs, toMs);
+  var months = localMonths(fromMs, toMs);
   var meters = agg.meters.map(function(m) { return m.name; });
 
   // kWh per month and meter, counted by the quarter the energy was used in.

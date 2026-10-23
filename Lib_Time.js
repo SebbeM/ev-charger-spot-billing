@@ -1,9 +1,9 @@
 // ── Time helpers ──────────────────────────────────────────────────────────────
-// All internal timestamps are UTC milliseconds. Stockholm time is only used to
+// All internal timestamps are UTC milliseconds. Local time (TZ) is only used to
 // define calendar periods and to display times. This keeps the code correct
 // across daylight saving changes, where local clock times repeat or skip.
 
-var TZ         = 'Europe/Stockholm';
+var TZ         = 'Europe/Stockholm'; // Swedish time (CET/CEST); IANA names the zone after the capital
 var QUARTER_MS = 15 * 60 * 1000;
 var HOUR_MS    = 60 * 60 * 1000;
 var DAY_MS     = 24 * HOUR_MS;
@@ -33,26 +33,26 @@ function formatLocalDateTime(ms) {
   return isNaN(ms) ? '' : formatLocal(ms, 'yyyy-MM-dd HH:mm');
 }
 
-// Current year and 0-based month in Stockholm.
+// Current year and 0-based month in local time.
 function currentMonth() {
   var now = new Date();
   return { year: Number(formatLocal(now, 'yyyy')), month: Number(formatLocal(now, 'M')) - 1 };
 }
 
-// Stockholm midnight on the first day of a month. Month may be outside 0–11.
+// Local midnight on the first day of a month. Month may be outside 0–11.
 function monthStart(year, month) {
   var y = year + Math.floor(month / 12);
   var m = ((month % 12) + 12) % 12;
-  return new Date(stockholmMidnight(y + '-' + pad2(m + 1) + '-01'));
+  return new Date(localMidnight(y + '-' + pad2(m + 1) + '-01'));
 }
 
 function monthLabel(date) {
   return SWEDISH_MONTHS[Number(formatLocal(date, 'M')) - 1] + ' ' + formatLocal(date, 'yyyy');
 }
 
-// Stockholm calendar months overlapping [fromMs, toMs), clipped to that range.
+// Local calendar months overlapping [fromMs, toMs), clipped to that range.
 // Returns [{label, from, to, partial}], where partial means the month was clipped.
-function stockholmMonths(fromMs, toMs) {
+function localMonths(fromMs, toMs) {
   var months = [];
   var year   = Number(formatLocal(fromMs, 'yyyy'));
   var month  = Number(formatLocal(fromMs, 'M')) - 1;
@@ -68,16 +68,16 @@ function stockholmMonths(fromMs, toMs) {
   return months;
 }
 
-// UTC milliseconds for 00:00 Stockholm time on a 'yyyy-MM-dd' date.
-function stockholmMidnight(dateStr) {
+// UTC milliseconds for 00:00 local time on a 'yyyy-MM-dd' date.
+function localMidnight(dateStr) {
   var p     = dateStr.split('-');
   var guess = Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
-  var ms    = guess - stockholmOffsetMs(guess);
-  return guess - stockholmOffsetMs(ms); // re-check in case the offset differs at the result
+  var ms    = guess - localOffsetMs(guess);
+  return guess - localOffsetMs(ms); // re-check in case the offset differs at the result
 }
 
-// Stockholm's UTC offset at a given instant, in milliseconds (+1 h or +2 h).
-function stockholmOffsetMs(ms) {
+// The local UTC offset at a given instant, in milliseconds (+1 h or +2 h).
+function localOffsetMs(ms) {
   var z    = formatLocal(ms, 'Z'); // e.g. "+0200"
   var sign = z.charAt(0) === '-' ? -1 : 1;
   return sign * (Number(z.substr(1, 2)) * HOUR_MS + Number(z.substr(3, 2)) * 60000);
@@ -89,11 +89,11 @@ function nextDate(dateStr) {
   return Utilities.formatDate(d, 'UTC', 'yyyy-MM-dd');
 }
 
-// All Stockholm calendar days ('yyyy-MM-dd') that overlap [fromMs, toMs).
-function stockholmDays(fromMs, toMs) {
+// All local calendar days ('yyyy-MM-dd') that overlap [fromMs, toMs).
+function localDays(fromMs, toMs) {
   var days = [];
   var day  = formatLocal(fromMs, 'yyyy-MM-dd');
-  while (stockholmMidnight(day) < toMs) {
+  while (localMidnight(day) < toMs) {
     days.push(day);
     day = nextDate(day);
   }

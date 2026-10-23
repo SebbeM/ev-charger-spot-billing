@@ -17,7 +17,7 @@ function onOpen() {
 }
 
 // ── Menu handlers: compute the period, then open the login dialog ────────────
-// All periods are calendar boundaries in Stockholm time, independent of the
+// All periods are calendar boundaries in local time (TZ), independent of the
 // script's time zone setting.
 
 function fetchLastMonth() {
@@ -102,8 +102,8 @@ function parseCustomPeriod(fromStr, toStr) {
     throw new Error('Slutdatum måste vara samma dag som eller efter startdatum.');
   }
   return {
-    from:  stockholmMidnight(fromStr),
-    to:    stockholmMidnight(nextDate(toStr)), // end date is inclusive
+    from:  localMidnight(fromStr),
+    to:    localMidnight(nextDate(toStr)), // end date is inclusive
     label: fromStr + ' → ' + toStr
   };
 }
