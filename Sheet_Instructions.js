@@ -96,6 +96,9 @@ function buildInstructionsSheet() {
     + 'laddad energi och snittpris (spot + påslag från leverantör, exkl. moms). Jämför med elräkningen för samma månad och mätare. '
     + 'Laddboxarnas förbrukning ska vara mindre än mätarens, och räkningens snittpris bör ligga nära periodens snittpris.');
   item('Förenklad rapport',  'lägenhetsnummer, kWh och kostnad exkl. moms. Skickas till revisorn för fakturering.');
+  paragraph('Om perioden är längre än en månad, till exempel ett kvartal, visas kWh och kostnad per månad. I Förenklad rapport som kolumner per månad, '
+    + 'i Detaljerad rapport som en extra tabell under huvudtabellen. En laddning räknas till den månad då den avslutades, '
+    + 'så månaderna stämmer med månadsrapporterna.');
   item('Sessioner',          'varje enskild laddning med tider, förbrukning, kostnad och eventuell notering. Användbar för att kontrollera en enskild lägenhet.');
   item('Spotpriser',         'alla kvartspriser för perioden och vilken källa varje pris kom från.');
   item('Prisarkiv (dold)',   'sparade spotpriser, så att de inte behöver hämtas igen. Fylls automatiskt. Ändra inget här.');

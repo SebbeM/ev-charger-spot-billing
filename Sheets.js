@@ -16,6 +16,7 @@ function buildSheets(token, fromMs, toMs, label) {
   var prices = fetchSpotPrices(range.from, range.to);
 
   var agg = aggregateSessions(sessions, prices.spotMap, cfg);
+  addMonthlyTotals(agg, fromMs, toMs);
 
   buildDetailedReport(agg, label, cfg, prices.spotMap, fromMs, toMs);
   buildSimplifiedReport(agg, label, cfg);

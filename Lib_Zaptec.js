@@ -264,6 +264,24 @@ function aggregateSessions(sessions, spotMap, cfg) {
   };
 }
 
+// Adds agg.months (calendar months of the period) and row.months[i] = {energy, cost}.
+// A session belongs to the month it ended in, the same rule as the period itself,
+// so the months of a quarterly report match three separate monthly reports.
+function addMonthlyTotals(agg, fromMs, toMs) {
+  var months = stockholmMonths(fromMs, toMs);
+  agg.months = months;
+  agg.rows.forEach(function(r) {
+    r.months = months.map(function() { return { energy: 0, cost: 0 }; });
+    r.sessions.forEach(function(s) {
+      var t = isNaN(s.end) ? s.start : s.end;
+      var i = months.length - 1;
+      while (i > 0 && !(t >= months[i].from)) i--;
+      r.months[i].energy += s.energy;
+      r.months[i].cost   += s.cost.cost;
+    });
+  });
+}
+
 // Earliest start and latest end over all sessions, for fetching prices.
 function sessionTimeRange(sessions, fromMs, toMs) {
   var lo = fromMs, hi = toMs;

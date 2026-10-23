@@ -64,8 +64,38 @@ function buildDetailedReport(agg, label, cfg, spotMap, fromMs, toMs) {
   Object.keys(formats).forEach(function(col) {
     sheet.getRange(5, Number(col), rows.length + 1, 1).setNumberFormat(formats[col]);
   });
-  writeBillCheck(sheet, rows.length + 7, NCOL, agg, cfg, spotMap, fromMs, toMs);
+  var next = writeMonthlyTable(sheet, rows.length + 7, NCOL, agg);
+  writeBillCheck(sheet, next, NCOL, agg, cfg, spotMap, fromMs, toMs);
   setColumnWidths(sheet, [150, 90, 260, 80, 100, 120, 70, 110, 120, 110, 140, 140]);
+}
+
+// kWh and cost per apartment and month, for periods longer than one month.
+// Returns the first row to use after the table.
+function writeMonthlyTable(sheet, row, numCols, agg) {
+  if (agg.months.length < 2) return row;
+  var headers = ['Lägenhetsnummer', 'Mätare'].concat(monthHeaders(agg.months, '(' + CURRENCY + ')'));
+  var ncol    = headers.length;
+
+  sheet.getRange(row, 1, 1, Math.max(ncol, numCols)).merge()
+    .setValue('Förbrukning per månad (laddningen räknas till den månad då den avslutades)')
+    .setFontWeight('bold').setBackground(COLOR_HEADER).setFontColor('#FFFFFF').setFontSize(10);
+  // Not writeHeader: that would move the frozen rows down to this table.
+  sheet.getRange(row + 1, 1, 1, ncol).setValues([headers])
+    .setFontWeight('bold').setBackground(COLOR_SUBTLE).setFontColor(COLOR_ENERGY).setFontSize(9).setWrap(true);
+
+  var first = row + 2;
+  var rows = agg.rows.map(function(r) {
+    return [r.name, r.meter].concat(monthValues(r, function(cost) { return cost; }));
+  });
+  writeRows(sheet, first, rows, 10);
+
+  var sumCols = [];
+  for (var c = 3; c <= ncol; c++) sumCols.push(c);
+  writeTotals(sheet, first + rows.length, ncol, sumCols, first);
+  setMonthFormats(sheet, first, rows.length + 1, 3, ncol - 2);
+  if (rows.length) sheet.getRange(first, ncol - 1, rows.length, 2).setFontWeight('bold');
+
+  return first + rows.length + 2;
 }
 
 // Figures to compare with the monthly electricity bills: one row per calendar

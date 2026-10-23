@@ -57,10 +57,39 @@ function writeRows(sheet, startRow, rows, fontSize, flaggedRows) {
 function writeTotals(sheet, row, numCols, sumColumns, firstDataRow) {
   sheet.getRange(row, 1).setValue('TOTALT');
   sumColumns.forEach(function(col) {
-    var l = String.fromCharCode(64 + col);
+    var l = columnLetter(col);
     sheet.getRange(row, col).setFormula('=SUM(' + l + firstDataRow + ':' + l + (row - 1) + ')');
   });
   sheet.getRange(row, 1, 1, numCols).setFontWeight('bold').setBackground(COLOR_SUBTLE);
+}
+
+// 1 → A, 26 → Z, 27 → AA
+function columnLetter(col) {
+  var s = '';
+  for (; col > 0; col = Math.floor((col - 1) / 26)) s = String.fromCharCode(65 + (col - 1) % 26) + s;
+  return s;
+}
+
+// Header and values for "kWh and cost per month, then totals" columns.
+function monthHeaders(months, costLabel) {
+  var headers = [];
+  months.forEach(function(m) { headers.push(m.label + ' (kWh)', m.label + ' ' + costLabel); });
+  return headers.concat(['Totalt (kWh)', 'Totalt ' + costLabel]);
+}
+
+// costOf converts an amount incl. VAT to what the report shows.
+function monthValues(row, costOf) {
+  var values = [];
+  row.months.forEach(function(m) { values.push(round(m.energy, 3), round(costOf(m.cost), 2)); });
+  return values.concat([round(row.energy, 3), round(costOf(row.cost), 2)]);
+}
+
+// kWh columns '0.000', cost columns '0.00', alternating from firstCol.
+function setMonthFormats(sheet, row, numRows, firstCol, numCols) {
+  for (var c = 0; c < numCols; c++) {
+    var range = sheet.getRange(row, firstCol + c, numRows, 1).setNumberFormat(c % 2 ? '0.00' : '0.000');
+    if (c % 2) range.setFontColor(COLOR_COST);
+  }
 }
 
 function setColumnWidths(sheet, widths) {
