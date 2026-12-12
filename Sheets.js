@@ -43,8 +43,12 @@ function summaryMessage(agg, prices, label) {
   if (prices.missingDays.length) {
     warnings.push('Spotpriser saknas helt eller delvis för: ' + prices.missingDays.join(', ') + '.');
   }
-  if (agg.unpricedKwh > 0.0005) {
-    warnings.push(agg.unpricedKwh.toFixed(3) + ' kWh saknar spotpris och ingår inte i kostnaden. Kör rapporten igen senare.');
+  var noSpotKwh = agg.unpricedKwh - agg.untimedKwh;
+  if (noSpotKwh > 0.0005) {
+    warnings.push(noSpotKwh.toFixed(3) + ' kWh saknar spotpris och ingår inte i kostnaden. Kör rapporten igen senare.');
+  }
+  if (agg.untimedKwh > 0.0005) {
+    warnings.push(agg.untimedKwh.toFixed(3) + ' kWh saknar tidpunkt i Zaptec och ingår inte i kostnaden.');
   }
   if (agg.flaggedCount) {
     warnings.push(agg.flaggedCount + ' sessioner har en notering. Se kolumnen Notering i fliken Sessioner.');

@@ -15,7 +15,7 @@ function buildSimplifiedReport(agg, label, cfg) {
   var note = 'Belopp exkl. moms. Genererad: ' + generatedAt();
   if (byMonth) note += '\nEn laddning räknas till den månad då den avslutades.';
   if (agg.unpricedKwh > 0.0005) {
-    note += '\nOBS: ' + agg.unpricedKwh.toFixed(3) + ' kWh saknar spotpris och ingår inte i beloppen.';
+    note += '\nOBS: ' + agg.unpricedKwh.toFixed(3) + ' kWh kunde inte prissättas och ingår inte i beloppen.';
   }
   writeNote(sheet, 2, note, NCOL);
 

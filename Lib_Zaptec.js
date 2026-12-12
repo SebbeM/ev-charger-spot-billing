@@ -166,12 +166,16 @@ function priceSession(session, spotMap, cfg) {
   var notes     = [];
   var alloc     = {};   // quarterKey → kWh
   var spreadKwh = 0, spreadMs = 0;
+  var untimedKwh = 0;   // energy with no usable timestamp at all
+  var oneQuarterKwh = 0; // energy put in one quarter because start or end is missing
 
   buildIntervals(session).forEach(function(iv) {
     if (!(iv.kwh > 0)) return;
     var span = iv.to - iv.from;
     if (isNaN(span) || span <= 0) {
       var k = quarterKey(isNaN(iv.to) ? iv.from : iv.to - 1);
+      if (isNaN(k)) { untimedKwh += iv.kwh; return; } // no quarter, so no spot price
+      if (isNaN(span)) oneQuarterKwh += iv.kwh;       // span 0 is a normal reading
       alloc[k] = (alloc[k] || 0) + iv.kwh;
       return;
     }
@@ -186,7 +190,7 @@ function priceSession(session, spotMap, cfg) {
   });
 
   // Bill the session's meter total; readings may differ slightly due to rounding.
-  var allocated = 0;
+  var allocated = untimedKwh;
   Object.keys(alloc).forEach(function(k) { allocated += alloc[k]; });
   var factor = allocated > 0 ? session.energy / allocated : 1;
   if (allocated > 0 && Math.abs(factor - 1) > 0.02) {
@@ -195,6 +199,10 @@ function priceSession(session, spotMap, cfg) {
   if (spreadKwh > 0) {
     notes.push(spreadKwh.toFixed(2) + ' kWh fördelad jämnt över upp till '
       + (spreadMs / HOUR_MS).toFixed(1) + ' h (mätpunkter saknas)');
+  }
+  if (oneQuarterKwh * factor > 0.0005) {
+    notes.push((oneQuarterKwh * factor).toFixed(3) + ' kWh prissatt på en enda kvart ('
+      + (isNaN(session.start) ? 'starttid' : 'sluttid') + ' saknas)');
   }
   if (session.offline) {
     notes.push(session.reliableClock ? 'Registrerad offline' : 'Registrerad offline, osäker klocka');
@@ -219,11 +227,17 @@ function priceSession(session, spotMap, cfg) {
   if (unpricedKwh > 0.0005) {
     notes.push(unpricedKwh.toFixed(3) + ' kWh saknar spotpris och ingår inte i kostnaden');
   }
+  untimedKwh *= factor;
+  if (untimedKwh > 0.0005) {
+    notes.push(untimedKwh.toFixed(3) + ' kWh saknar tidpunkt (start- och sluttid saknas) och ingår inte i kostnaden');
+    unpricedKwh += untimedKwh;
+  }
 
   return {
     cost:        cost,
     pricedKwh:   pricedKwh,
-    unpricedKwh: unpricedKwh,
+    unpricedKwh: unpricedKwh,  // includes untimedKwh
+    untimedKwh:  untimedKwh,
     avgPrice:    pricedKwh > 0 ? cost / pricedKwh * 100 : null,
     quarters:    quarters,
     notes:       notes
@@ -233,7 +247,7 @@ function priceSession(session, spotMap, cfg) {
 // Prices all sessions and groups them per charger and per meter.
 function aggregateSessions(sessions, spotMap, cfg) {
   var byCharger = {}, byMeter = {};
-  var totals = { energy: 0, cost: 0, unpricedKwh: 0, flagged: 0 };
+  var totals = { energy: 0, cost: 0, unpricedKwh: 0, untimedKwh: 0, flagged: 0 };
 
   sessions.forEach(function(s) {
     var p  = priceSession(s, spotMap, cfg);
@@ -260,6 +274,7 @@ function aggregateSessions(sessions, spotMap, cfg) {
     totals.energy      += s.energy;
     totals.cost        += p.cost;
     totals.unpricedKwh += p.unpricedKwh;
+    totals.untimedKwh  += p.untimedKwh;
     if (p.notes.length) totals.flagged++;
   });
 
@@ -273,7 +288,8 @@ function aggregateSessions(sessions, spotMap, cfg) {
     sessionCount: sessions.length,
     totalEnergy:  totals.energy,
     totalCost:    totals.cost,
-    unpricedKwh:  totals.unpricedKwh,
+    unpricedKwh:  totals.unpricedKwh,  // includes untimedKwh
+    untimedKwh:   totals.untimedKwh,
     flaggedCount: totals.flagged
   };
 }
